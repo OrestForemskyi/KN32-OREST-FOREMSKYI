@@ -1,67 +1,77 @@
-# Звіт до лабораторної роботи № 4
+# Звіт до роботи
+## Тема: _Інтеграційне тестування_
+### Мета роботи: _Перевірити взаємодію Flask-маршрутів, бізнес-логіки, бази SQLite та файлової системи за допомогою інтеграційних тестів._
 
-## Тема: Інтеграційне тестування
+---
+### Виконання роботи
 
-### Мета роботи
+* Результати виконання завдань:
+    1. Встановили Flask і pytest для запуску застосунку та тестів:
+       ```bash
+       cd testing/4_lab/04_integration_testing
+       pip install flask pytest
+       ```
+    1. Створили Flask-застосунок, який зберігає завдання в SQLite та експортує список у JSON-файл.
+    1. Додали маршрути `GET /tasks`, `POST /tasks` і `DELETE /tasks/<int:task_id>`. Для відсутнього заголовка повертається HTTP 400, успішне створення повертає 201, перегляд — 200, успішне видалення — 204, а видалення неіснуючого завдання — 404.
+    1. Налаштували fixture `resources` з `tmp_path`, щоб кожен тест використовував окрему тимчасову базу даних і JSON-файл.
+    1. Додали інтеграційні тести, які перевіряють:
+       - створення завдання та результат у HTTP-відповіді, SQLite й JSON;
+       - отримання завдань і порядок записів;
+       - відхилення POST-запиту без `title`;
+       - експорт порожнього списку після видалення останнього завдання;
+       - перезапис пошкодженого JSON коректними даними;
+       - синхронне видалення завдання з SQLite та JSON.
+    1. Запустили повний набір тестів:
+       ```bash
+       python -m pytest -v
+       ```
+       Отримали результат:
+       ```text
+       collected 8 items
 
-Перевірити взаємодію Flask-маршрутів, бізнес-логіки, SQLite та файлової системи. Тести використовують тимчасові бази даних і JSON-файли, тому не змінюють робочі дані.
+       test_app.py::test_create_task PASSED
+       test_app.py::test_get_tasks PASSED
+       test_app.py::test_create_task_requires_title PASSED
+       test_app.py::test_tasks_are_returned_in_database_order PASSED
+       test_app.py::test_empty_tasks_are_exported_after_last_task_is_deleted PASSED
+       test_app.py::test_create_task_replaces_corrupted_json_export PASSED
+       test_app.py::test_delete_task_updates_database_and_json_export PASSED
+       test_app.py::test_delete_missing_task_returns_404 PASSED
 
-## Виконання роботи
+       ============================== 8 passed in 0.46s ==============================
+       ```
 
-### Підготовка та запуск
+* Результат виконання тестів:
 
-Перейти до папки із застосунком і встановити залежності:
+  ![Результат запуску інтеграційних тестів](./image.png "Результат запуску pytest")
 
-```bash
-cd testing/4_lab/04_integration_testing
-pip install flask pytest
-```
+* Вставлений код / результати:
 
-Запустити весь набір або окремий тест:
+  Для створення завдання тест надсилає HTTP-запит через Flask test client, після чого перевіряє відповідь, фактичний запис у SQLite та експортований JSON:
 
-```bash
-python -m pytest -v
-python -m pytest test_app.py::test_create_task -v
-```
+  ```python
+  response = client.post("/tasks", json={"title": "Вивчити pytest"})
 
-### Реалізований функціонал
+  assert response.status_code == 201
+  assert response.get_json() == {"id": 1, "title": "Вивчити pytest"}
+  ```
 
-Застосунок у `04_integration_testing/app.py` створює таблицю `tasks` у SQLite, надає маршрути для перегляду, створення та видалення завдань і після змін експортує актуальний список у JSON. Видалення наявного запису повертає HTTP 204 та оновлює JSON; для неіснуючого ID повертається HTTP 404. Створення без непорожнього `title` повертає HTTP 400.
+  Кожен тест використовує тимчасові ресурси `tmp_path`; робоча база даних і файли користувача не змінюються.
 
-У `04_integration_testing/test_app.py` fixture `resources` використовує `tmp_path` для окремої тестової бази та JSON-файла. Flask test client надсилає справжні HTTP-запити до тестового застосунку, а перевірки читають фактичні записи SQLite та вміст JSON.
+* Результати виконання індивідуального завдання:
 
-### Тести та взаємодія компонентів
+  Додано маршрут `DELETE /tasks/<int:task_id>` та інтеграційні перевірки, що видалений запис відсутній у SQLite, а JSON-файл містить актуальний список. Також перевірено випадок видалення останнього завдання й запит на видалення неіснуючого ID.
 
-| Тест | Компоненти та перевірки |
-|---|---|
-| `test_create_task` | POST `/tasks` → Flask-маршрут → SQLite INSERT → JSON-експорт; перевіряє HTTP 201, відповідь, запис у таблиці та JSON. |
-| `test_get_tasks` | Створює два завдання через HTTP, потім GET `/tasks`; перевіряє HTTP 200 та порядок завдань у JSON-відповіді. |
-| `test_create_task_requires_title` | POST без `title`; перевіряє HTTP 400, повідомлення про помилку, відсутність записів у SQLite та відсутність JSON-експорту. |
-| `test_tasks_are_returned_in_database_order` | Створює два завдання та читає SQLite; перевіряє, що записи йдуть за зростанням ID. |
-| `test_empty_tasks_are_exported_after_last_task_is_deleted` | Створює та видаляє єдине завдання; перевіряє HTTP 204, порожню відповідь GET, порожню SQLite-таблицю й JSON `[]`. |
-| `test_create_task_replaces_corrupted_json_export` | Записує пошкоджений JSON, створює завдання HTTP-запитом і перевіряє, що експорт перезаписано коректним JSON. |
-| `test_delete_task_updates_database_and_json_export` | Видаляє одне з двох завдань; перевіряє HTTP 204, відповідь GET, залишок у SQLite та синхронізований JSON. |
-| `test_delete_missing_task_returns_404` | Видаляє неіснуючий ID; перевіряє HTTP 404, JSON-повідомлення про помилку та відсутність експорту. |
+---
+### Висновок:
 
-### Результат виконання
+-  **Що зроблено в роботі?** Реалізовано та протестовано Flask-застосунок із SQLite і JSON-експортом, включно зі створенням, переглядом і видаленням завдань.
+-  **Чи досягнуто мети роботи?** Так, тести перевіряють взаємодію HTTP-маршрутів, бази даних і файлової системи.
+-  **Які нові знання отримано?** Отримано практику використання Flask test client, pytest fixture `tmp_path` та перевірки HTTP-відповідей, SQLite і JSON у межах інтеграційних тестів.
+-  **Чи вдалось відповісти на всі питання задані в ході роботи?** Так, перевірено основні сценарії, зокрема помилки запитів, порожній список і пошкоджений JSON-файл.
+-  **Чи вдалося виконати всі завдання?** Так, усі 8 тестів завершилися успішно.
+-  **Чи виникли складності у виконанні завдання?** Складність полягала в узгодженні даних між SQLite та JSON після видалення; це перевірено окремими інтеграційними тестами.
+-  **Чи подобається такий формат здачі роботи (Feedback)?** Так, звіт містить команди запуску, результат тестів і скриншот.
+-  **Побажання для покращення (Suggestions)?** Додаткових побажань немає.
 
-Команда `python -m pytest -v` виконана в папці `testing/4_lab/04_integration_testing`. Результат:
-
-```text
-collected 8 items
-
-test_app.py::test_create_task PASSED
-test_app.py::test_get_tasks PASSED
-test_app.py::test_create_task_requires_title PASSED
-test_app.py::test_tasks_are_returned_in_database_order PASSED
-test_app.py::test_empty_tasks_are_exported_after_last_task_is_deleted PASSED
-test_app.py::test_create_task_replaces_corrupted_json_export PASSED
-test_app.py::test_delete_task_updates_database_and_json_export PASSED
-test_app.py::test_delete_missing_task_returns_404 PASSED
-
-============================== 8 passed in 0.46s ==============================
-```
-![alt text](image.png)
-## Висновок
-
-Мету роботи досягнуто: інтеграційні тести перевіряють повний шлях від HTTP-запиту через Flask до SQLite та JSON-файла. Використання `tmp_path` ізолює тестові ресурси від робочих даних. Перевірено відповіді HTTP 200, 201 і 400, успішне та невдале видалення, порядок записів, порожній список і відновлення коректного експорту після пошкодження JSON.
+---
