@@ -1,0 +1,44 @@
+name: Lab 5 Coverage
+
+on:
+  push:
+    paths:
+      - "testing/5_lab/**"
+      - ".github/workflows/lab5-coverage.yml"
+  pull_request:
+    paths:
+      - "testing/5_lab/**"
+      - ".github/workflows/lab5-coverage.yml"
+  workflow_dispatch:
+
+jobs:
+  tests-and-coverage:
+    name: Tests and coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: testing/5_lab
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install test dependencies
+        run: python -m pip install coverage pytest pytest-cov
+
+      - name: Run pytest with branch coverage
+        run: python -m pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=xml --cov-fail-under=90 -v
+
+      - name: Run unittest suite
+        run: python -m unittest discover -v
+
+      - name: Upload coverage XML
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab5-coverage-report
+          path: testing/5_lab/coverage.xml
+          if-no-files-found: error
