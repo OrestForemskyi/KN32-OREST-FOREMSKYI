@@ -42,3 +42,8 @@ jobs:
           name: lab5-coverage-report
           path: testing/5_lab/coverage.xml
           if-no-files-found: error
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: testing/5_lab/coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
