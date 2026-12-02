@@ -289,12 +289,12 @@ coverage.xml
     name: lab5-coverage-report
     path: testing/5_lab/coverage.xml
 ```
-
+![Службові файли в gitignore](pic/13_ci.png)
 ### Інтеграція з Codecov (додатково)
 
 [![codecov](https://codecov.io/gh/OrestForemskyi/KN32-OREST-FOREMSKYI/branch/main/graph/badge.svg)](https://codecov.io/gh/OrestForemskyi/KN32-OREST-FOREMSKYI)
 
-![Звіт Codecov](pic/codecov_report.png)
+![Звіт Codecov](pic/14_codecov_report.png)
 
 
 ---
